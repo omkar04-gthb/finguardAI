@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>FinGuard AI – Smart Expense Tracker</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="FinGuard AI – AI-powered expense tracker. Get smart financial insights powered by Gemini AI.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<body>
+
+    <div id="particles-js"></div>
+
+    <!-- LOGIN CARD -->
+    <div class="overlay-center" id="loginCard">
+        <div class="card login-card">
+            <div class="logo-mark">💰</div>
+            <h1 class="brand-title">FinGuard <span class="ai-badge-title">AI</span></h1>
+            <p class="brand-sub">AI-Powered Personal Finance Tracker</p>
+            <div class="input-group">
+                <span class="input-icon">👤</span>
+                <input type="text" id="username" placeholder="Enter your name to continue">
+            </div>
+            <button onclick="login()" class="add-btn full-width" id="loginBtn">Get Started →</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" style="display:none;" class="dashboard">
+
+        <header class="app-header">
+            <div class="header-brand">
+                <span class="header-icon">💰</span>
+                <span class="header-name">FinGuard <span class="ai-badge">AI</span></span>
+            </div>
+            <div class="header-right">
+                <button class="ai-insights-btn" onclick="generateInsights()" id="insightsTriggerBtn">
+                    <span class="ai-spark">✦</span> AI Insights
+                </button>
+                <div class="header-user" id="headerUser"></div>
+            </div>
+        </header>
+
+        <!-- TOP CONTROLS -->
+        <div class="controls-card">
+            <div class="top-controls">
+
+                <div class="field-group">
+                    <label class="field-label">Amount (₹)</label>
+                    <div class="input-wrapper">
+                        <span class="field-prefix">₹</span>
+                        <input type="number" id="amount" placeholder="0.00" min="0">
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Category</label>
+                    <div class="select-wrapper">
+                        <select id="category">
+                            <option value="Food">🍔 Food</option>
+                            <option value="Travel">✈️ Travel</option>
+                            <option value="Shopping">🛍️ Shopping</option>
+                            <option value="Bills">🧾 Bills</option>
+                            <option value="Health">🏥 Health</option>
+                            <option value="Entertainment">🎬 Entertainment</option>
+                            <option value="Others">📦 Others</option>
+                        </select>
+                        <span class="select-arrow">▾</span>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Monthly Budget (₹)</label>
+                    <div class="input-wrapper">
+                        <span class="field-prefix">₹</span>
+                        <input type="number" id="budget" placeholder="e.g. 10000" min="0">
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Filter by Month</label>
+                    <div class="select-wrapper">
+                        <select id="monthFilter" onchange="filterByMonth()">
+                            <option value="all">📅 All Months</option>
+                            <option value="0">January</option>
+                            <option value="1">February</option>
+                            <option value="2">March</option>
+                            <option value="3">April</option>
+                            <option value="4">May</option>
+                            <option value="5">June</option>
+                            <option value="6">July</option>
+                            <option value="7">August</option>
+                            <option value="8">September</option>
+                            <option value="9">October</option>
+                            <option value="10">November</option>
+                            <option value="11">December</option>
+                        </select>
+                        <span class="select-arrow">▾</span>
+                    </div>
+                </div>
+
+                <div class="field-group action-group">
+                    <label class="field-label">&nbsp;</label>
+                    <button onclick="addExpense()" class="add-btn" id="addExpenseBtn">+ Add Expense</button>
+                </div>
+
+                <div class="field-group action-group">
+                    <label class="field-label">&nbsp;</label>
+                    <button onclick="toggleChart()" class="outline-btn" id="toggleChartBtn">⇄ Toggle Chart</button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- AI INSIGHTS PANEL -->
+        <div class="ai-insights-panel" id="aiInsightsPanel" style="display:none;">
+            <div class="ai-insights-header">
+                <div class="ai-insights-title">
+                    <span class="ai-spark-lg">✦</span>
+                    <span>FinGuard AI Financial Analysis</span>
+                </div>
+                <button class="ai-close-insight" onclick="closeInsights()">✕</button>
+            </div>
+            <div class="ai-insights-body" id="aiInsightsBody">
+                <div class="ai-typing">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRID SECTION -->
+        <div class="grid-section">
+
+            <!-- CHART CARD -->
+            <div class="card chart-card">
+                <h3 class="card-title">Spending Overview</h3>
+                <canvas id="chart"></canvas>
+            </div>
+
+            <!-- SUMMARY CARD -->
+            <div class="card summary-card">
+                <h3 class="card-title">Summary</h3>
+                <div class="summary-amount">
+                    <span class="summary-currency">₹</span>
+                    <span id="totalAmount">0</span>
+                </div>
+                <p class="summary-label">Total Expenses</p>
+                <div id="result" class="budget-alert"></div>
+                <div id="healthScore" class="health-chip"></div>
+                <div class="budget-bar-wrap" id="budgetBarWrap" style="display:none;">
+                    <div class="budget-bar-bg">
+                        <div class="budget-bar-fill" id="budgetBarFill"></div>
+                    </div>
+                    <p class="budget-bar-label" id="budgetBarLabel"></p>
+                </div>
+                <button class="ai-tip-btn" onclick="getQuickTip()" id="aiTipBtn">
+                    <span class="ai-spark">✦</span> Get AI Tip
+                </button>
+                <div id="aiTipBox" class="ai-tip-box" style="display:none;"></div>
+            </div>
+
+        </div>
+
+        <!-- TABLE SECTION -->
+        <div class="card table-card">
+            <div class="table-header-row">
+                <h3 class="card-title">Expense History</h3>
+                <span class="expense-count" id="expenseCount">0 records</span>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Amount (₹)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseBody"></tbody>
+                </table>
+                <div id="emptyState" class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <p>No expenses recorded yet. Add your first one!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BUTTONS -->
+        <div class="bottom-buttons">
+            <button onclick="downloadReport()" class="add-btn" id="downloadBtn">⬇ Download Report</button>
+            <button onclick="resetData()" class="danger-btn" id="resetBtn">🗑 Reset All Data</button>
+        </div>
+
+    </div>
+
+    <!-- ========== AI CHAT PANEL ========== -->
+    <div class="ai-chat-overlay" id="aiChatOverlay" onclick="closeChatIfOutside(event)"></div>
+
+    <div class="ai-chat-panel" id="aiChatPanel">
+        <div class="ai-chat-header">
+            <div class="ai-chat-title">
+                <div class="ai-avatar">🤖</div>
+                <div>
+                    <div class="ai-chat-name">FinGuard AI</div>
+                    <div class="ai-chat-sub">Powered by FinGuard</div>
+                </div>
+            </div>
+            <button class="ai-chat-close" onclick="toggleChat()">✕</button>
+        </div>
+
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-msg ai-msg-bot">
+                <div class="ai-msg-avatar">🤖</div>
+                <div class="ai-msg-bubble">
+                    Hi! I'm your <strong>FinGuard AI</strong> assistant powered by Gemini.
+                    I can see all your expenses and help you with:<br><br>
+                    💡 Spending analysis &amp; insights<br>
+                    📊 Budget planning advice<br>
+                    💰 Saving tips based on your habits<br>
+                    ❓ Any finance-related questions<br><br>
+                    What would you like to know?
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-chat-suggestions" id="aiSuggestions">
+            <button onclick="sendSuggestion(this)">📊 Analyse my spending</button>
+            <button onclick="sendSuggestion(this)">💡 Give me saving tips</button>
+            <button onclick="sendSuggestion(this)">📈 How's my budget?</button>
+            <button onclick="sendSuggestion(this)">🔮 Predict next month</button>
+        </div>
+
+        <div class="ai-chat-input-row">
+            <input type="text" id="chatInput" placeholder="Ask anything about your finances..."
+                onkeydown="if(event.key==='Enter') sendChat()">
+            <button class="ai-send-btn" onclick="sendChat()" id="aiSendBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- FLOATING AI CHAT BUTTON -->
+    <button class="ai-fab" id="aiFab" onclick="toggleChat()" title="Open AI Assistant">
+        <span class="ai-fab-icon">🤖</span>
+        <span class="ai-fab-label">Ask AI</span>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+    <script src="script.js"></script>
+
+</body>
+
+</html>
